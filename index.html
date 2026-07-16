@@ -1,0 +1,802 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>1738</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--sidebar:#111118;--surface:#16161f;--card:#1a1a26;
+  --border:#222230;--border2:#2e2e42;
+  --text:#e8e8f0;--muted:#6060a0;--muted2:#4a4a70;
+  --purple:#a855f7;--purple-dim:#a855f718;--purple-border:#a855f740;
+  --green:#22c55e;--green-dim:#22c55e18;
+  --red:#ef4444;--red-dim:#ef444418;
+  --yellow:#eab308;--cyan:#06b6d4;--orange:#fb923c;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;display:flex;overflow:hidden;}
+
+/* AUTH */
+#authOverlay{position:fixed;inset:0;background:#0a0a0fee;z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.auth-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:36px;width:380px;}
+.auth-logo{text-align:center;margin-bottom:24px;}
+.auth-logo-icon{width:52px;height:52px;background:var(--purple-dim);border:1px solid var(--purple-border);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:24px;}
+.auth-logo h2{font-size:22px;font-weight:700;letter-spacing:-.02em;}
+.auth-logo p{font-size:13px;color:var(--muted);margin-top:4px;}
+.auth-tabs{display:flex;background:var(--card);border-radius:10px;padding:4px;margin-bottom:18px;}
+.auth-tab{flex:1;background:none;border:none;color:var(--muted);padding:8px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;}
+.auth-tab.active{background:var(--surface);color:var(--text);}
+.auth-input{width:100%;background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:12px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;margin-bottom:10px;transition:border-color .15s;}
+.auth-input:focus{border-color:var(--purple);}
+.auth-btn{width:100%;background:var(--purple);color:#fff;border:none;border-radius:9px;padding:13px;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;margin-top:4px;}
+.auth-btn:hover{opacity:.88;}
+.auth-msg{font-size:12px;text-align:center;margin-top:10px;min-height:16px;}
+.auth-msg.err{color:var(--red);}.auth-msg.ok{color:var(--green);}
+
+/* PENDING */
+#pendingScreen{position:fixed;inset:0;background:#0a0a0fee;z-index:199;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.pending-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:44px;width:380px;text-align:center;}
+.pending-box h2{font-size:18px;font-weight:700;margin-bottom:8px;}
+.pending-box p{font-size:13px;color:var(--muted);line-height:1.7;}
+.signout-link{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;margin-top:16px;font-family:'Inter',sans-serif;text-decoration:underline;}
+
+/* UNDER CONSTRUCTION OVERLAY */
+#constructionOverlay{position:fixed;inset:0;background:#0a0a0fcc;z-index:150;display:none;align-items:center;justify-content:center;backdrop-filter:blur(12px);animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.construction-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:48px 40px;width:400px;text-align:center;}
+.construction-icon{font-size:48px;margin-bottom:20px;}
+.construction-box h2{font-size:20px;font-weight:700;margin-bottom:10px;}
+.construction-box p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:24px;}
+.construction-close{background:var(--purple);color:#fff;border:none;border-radius:9px;padding:10px 24px;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;}
+.construction-close:hover{opacity:.88;}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;height:100vh;}
+.sidebar-top{padding:16px 14px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.sidebar-x{font-size:18px;font-weight:700;color:var(--text);}
+.sidebar-section{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--muted2);padding:14px 14px 5px;text-transform:uppercase;}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:13px;color:var(--muted);cursor:pointer;transition:color .15s,background .15s;border-radius:0;position:relative;}
+.sidebar-item:hover{color:var(--text);background:#ffffff06;}
+.sidebar-item.active{color:var(--text);background:#ffffff08;}
+.sidebar-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--purple);border-radius:0 2px 2px 0;}
+.sidebar-item svg{width:15px;height:15px;flex-shrink:0;}
+.sidebar-item .badge{margin-left:auto;background:var(--green-dim);color:var(--green);border:1px solid #22c55e33;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;}
+.sidebar-item .badge.free{background:var(--purple-dim);color:var(--purple);border-color:var(--purple-border);}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding:12px 14px;}
+.user-row{display:flex;align-items:center;gap:10px;}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:var(--purple-dim);border:1px solid var(--purple-border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--purple);flex-shrink:0;}
+.user-name{font-size:13px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-badge{font-size:10px;color:var(--muted);}
+.signout-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;transition:color .15s;}
+.signout-btn:hover{color:var(--red);}
+.perf-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:8px 0;border-bottom:1px solid var(--border);}
+.perf-label{font-size:12px;color:var(--muted);flex:1;display:flex;align-items:center;gap:6px;}
+.toggle-sm{position:relative;width:34px;height:18px;flex-shrink:0;}
+.toggle-sm input{opacity:0;width:0;height:0;}
+.toggle-slider-sm{position:absolute;inset:0;background:var(--border2);border-radius:999px;cursor:pointer;transition:background .2s;}
+.toggle-slider-sm:before{content:'';position:absolute;width:12px;height:12px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s;}
+.toggle-sm input:checked+.toggle-slider-sm{background:var(--purple);}
+.toggle-sm input:checked+.toggle-slider-sm:before{transform:translateX(16px);}
+
+/* ANNOUNCEMENT IN SIDEBAR-TOP */
+#annBadge{display:none;background:var(--purple-dim);border:1px solid var(--purple-border);border-radius:6px;padding:6px 12px;margin:0 14px 8px;font-size:11px;color:var(--purple);line-height:1.5;}
+
+/* MAIN CONTENT */
+.content{flex:1;overflow-y:auto;height:100vh;display:flex;flex-direction:column;}
+
+/* PAGES */
+.page{display:none;padding:32px;flex:1;}
+.page.active{display:block;}
+
+/* HOME */
+.home-hero{max-width:600px;margin:60px auto 0;text-align:center;}
+.home-icon{width:72px;height:72px;background:var(--purple-dim);border:1px solid var(--purple-border);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-size:32px;}
+.home-title{font-size:42px;font-weight:700;letter-spacing:-.03em;margin-bottom:14px;}
+.home-title span{color:var(--purple);}
+.home-desc{font-size:15px;color:var(--muted);line-height:1.8;margin-bottom:32px;}
+.home-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.home-btn{padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s,transform .1s;display:flex;align-items:center;gap:8px;text-decoration:none;}
+.home-btn:active{transform:scale(.97);}
+.home-btn.primary{background:var(--purple);color:#fff;border:none;}
+.home-btn.primary:hover{opacity:.88;}
+.home-btn.discord{background:#5865f222;border:1px solid #5865f2;color:#7c86ff;}
+.home-btn.discord:hover{background:#5865f233;}
+.home-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:500px;margin:48px auto 0;}
+.home-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}
+.home-stat-val{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--purple);margin-bottom:4px;}
+.home-stat-label{font-size:12px;color:var(--muted);}
+
+/* CHECKER */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.cat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;position:relative;}
+.cat-card:hover{border-color:var(--border2);background:#1e1e2c;}
+.cat-card.selected{border-color:var(--purple);background:#1c1428;}
+.cat-card.disabled{opacity:.35;cursor:not-allowed;pointer-events:none;}
+.cat-dot{position:absolute;top:9px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--purple);opacity:0;}
+.cat-card.selected .cat-dot{opacity:1;}
+.cat-label{font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-bottom:5px;}
+.cat-4l .cat-label{color:#f87171;}.cat-4c .cat-label{color:var(--orange);}
+.cat-5l .cat-label{color:var(--purple);}.cat-5c .cat-label{color:#34d399;}
+.cat-5n .cat-label{color:#60a5fa;}.cat-6l .cat-label{color:#f87171;}
+.cat-6c .cat-label{color:var(--orange);}.cat-6n .cat-label{color:#34d399;}
+.cat-name{font-size:11px;color:var(--muted);margin-bottom:3px;}
+.cat-example{font-size:10px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+
+.control-bar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;flex-wrap:wrap;gap:0;row-gap:12px;}
+.ctrl-stat{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-right:18px;margin-right:18px;border-right:1px solid var(--border);}
+.ctrl-stat:last-of-type{border-right:none;}
+.ctrl-stat svg{width:13px;height:13px;flex-shrink:0;}
+.ctrl-spacer{flex:1;}
+.start-btn{background:var(--purple);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;transition:opacity .15s,transform .1s;white-space:nowrap;}
+.start-btn:hover{opacity:.88;}.start-btn:active{transform:scale(.97);}
+.stats-row{width:100%;display:flex;align-items:center;gap:20px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;}
+.stat-item{display:flex;align-items:center;gap:6px;color:var(--muted);}
+.stat-val{font-family:'JetBrains Mono',monospace;font-weight:600;}
+.stat-val.green{color:var(--green);}.stat-val.white{color:var(--text);}
+.hit-rate-wrap{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;}
+.hit-rate-val{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--purple);}
+
+.progress-wrap{margin-bottom:12px;display:none;}
+.progress-wrap.active{display:block;}
+.progress-label{font-size:11px;color:var(--muted);margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+.progress-track{background:var(--border);border-radius:999px;height:3px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--purple);border-radius:999px;transition:width .2s;width:0%;}
+
+.bottom-grid{display:grid;grid-template-columns:1fr 300px;gap:12px;}
+.feed-card,.avail-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+.feed-header,.avail-header{padding:11px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.avail-header{justify-content:space-between;}
+.avail-count{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--green-dim);color:var(--green);border:1px solid #22c55e33;border-radius:999px;padding:2px 9px;}
+.feed-body,.avail-body{flex:1;padding:7px;overflow-y:auto;max-height:260px;min-height:140px;display:flex;flex-direction:column;gap:3px;}
+.feed-empty,.avail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted2);font-size:13px;padding:30px;text-align:center;}
+.feed-item{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:6px;font-size:12px;font-family:'JetBrains Mono',monospace;animation:fi .2s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.feed-item.available{background:var(--green-dim);}.feed-item.taken{}.feed-item.error{background:var(--red-dim);}
+.feed-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.feed-dot.green{background:var(--green);}.feed-dot.gray{background:var(--muted2);}.feed-dot.red{background:var(--red);}
+.feed-name{color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.feed-status{font-size:10px;flex-shrink:0;}
+.feed-status.green{color:var(--green);}.feed-status.gray{color:var(--muted);}.feed-status.red{color:var(--red);}
+.avail-item{display:flex;align-items:center;justify-content:space-between;background:#22c55e0e;border:1px solid #22c55e22;border-radius:6px;padding:7px 11px;animation:fi .2s ease;}
+.avail-name{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:var(--green);}
+.copy-btn{background:none;border:1px solid var(--border2);color:var(--muted);border-radius:5px;padding:2px 7px;font-size:11px;cursor:pointer;transition:border-color .15s,color .15s;}
+.copy-btn:hover{border-color:var(--green);color:var(--green);}
+
+/* PLATFORM - ROBLOX */
+.platform-search{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.platform-title{font-size:15px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+.platform-sub{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.platform-input-row{display:flex;gap:10px;margin-bottom:16px;}
+.platform-input{flex:1;background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:11px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:border-color .15s;}
+.platform-input:focus{border-color:var(--purple);}
+.platform-btn{background:var(--purple);color:#fff;border:none;border-radius:9px;padding:11px 20px;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+.platform-btn:hover{opacity:.88;}
+.platform-result{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;display:none;}
+.platform-result.show{display:block;}
+.result-status{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.result-badge{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;}
+.result-badge.available{background:var(--green-dim);color:var(--green);border:1px solid #22c55e33;}
+.result-badge.taken{background:#ffffff10;color:var(--muted);border:1px solid var(--border2);}
+.result-badge.moderated{background:#eab30818;color:var(--yellow);border:1px solid #eab30830;}
+.result-username{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;}
+.result-detail{font-size:12px;color:var(--muted);margin-top:4px;}
+.result-profile{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.result-avatar{width:48px;height:48px;border-radius:10px;background:var(--border);overflow:hidden;flex-shrink:0;}
+.result-avatar img{width:100%;height:100%;object-fit:cover;}
+.result-info p{font-size:13px;font-weight:500;}
+.result-info span{font-size:12px;color:var(--muted);}
+.result-open{margin-left:auto;background:none;border:1px solid var(--border2);color:var(--muted);border-radius:7px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;}
+.result-open:hover{border-color:var(--purple);color:var(--purple);}
+
+/* LEADERBOARD */
+.lb-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.lb-row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{width:24px;font-size:12px;font-weight:700;color:var(--muted);text-align:center;flex-shrink:0;}
+.lb-rank.gold{color:#fbbf24;}.lb-rank.silver{color:#94a3b8;}.lb-rank.bronze{color:#b45309;}
+.lb-av{width:28px;height:28px;border-radius:50%;background:var(--purple-dim);border:1px solid var(--purple-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--purple);flex-shrink:0;}
+.lb-name{font-size:13px;font-weight:500;flex:1;}
+.lb-count{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);font-weight:600;}
+
+/* PAGE HEADER */
+.page-hd{margin-bottom:24px;}
+.page-hd h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px;}
+.page-hd p{font-size:13px;color:var(--muted);}
+
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">ðŸŽ®</div>
+      <h2>1738</h2>
+      <p>Enter access code to continue</p>
+    </div>
+    <input class="auth-input" id="authCode" type="password" placeholder="Access code"/>
+    <button class="auth-btn" id="authBtn" onclick="doAuth()">Enter Dashboard</button>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<!-- PENDING -->
+<div id="pendingScreen">
+  <div class="pending-box">
+    <div style="font-size:48px;margin-bottom:16px">â³</div>
+    <h2>Access Pending</h2>
+    <p>Your account is waiting for approval from the owner. You'll be notified once approved.</p>
+    <button class="signout-link" onclick="signOut()">Sign out</button>
+  </div>
+</div>
+
+<!-- UNDER CONSTRUCTION -->
+<div id="constructionOverlay" onclick="if(event.target===this)closeConstruction()">
+  <div class="construction-box">
+    <div class="construction-icon">ðŸš§</div>
+    <h2>Under Construction</h2>
+    <p>This page is currently being built. Please check back later â€” we're working hard to bring you something great.</p>
+    <button class="construction-close" onclick="closeConstruction()">Got it</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-top">
+    <div style="font-size:20px;font-weight:800;letter-spacing:-.02em;">X</div>
+    <div style="font-size:15px;font-weight:700;margin-left:2px;">1738</div>
+  </div>
+
+  <div id="annBadge"></div>
+
+  <div class="sidebar-section">Modules</div>
+  <div class="sidebar-item active" onclick="showPage('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    Home
+  </div>
+
+  <div class="sidebar-section">Intelligence</div>
+  <div class="sidebar-item" onclick="showConstruction()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    Search
+  </div>
+
+  <div class="sidebar-section">Checkers</div>
+  <div class="sidebar-item" data-checker="4l" onclick="showChecker('4l',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#f87171;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">4L</span> 4 Letter
+    <span class="badge free" id="badge-4l">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="4c" onclick="showChecker('4c',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#fb923c;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">4C</span> 4 Char
+    <span class="badge free" id="badge-4c">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="5l" onclick="showChecker('5l',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#a855f7;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">5L</span> 5 Letter
+    <span class="badge free" id="badge-5l">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="5c" onclick="showChecker('5c',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#34d399;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">5C</span> 5 Char
+    <span class="badge free" id="badge-5c">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="5n" onclick="showChecker('5n',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#60a5fa;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">5N</span> 5 Number
+    <span class="badge free" id="badge-5n">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="6l" onclick="showChecker('6l',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#f87171;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">6L</span> 6 Letter
+    <span class="badge free" id="badge-6l">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="6c" onclick="showChecker('6c',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#fb923c;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">6C</span> 6 Char
+    <span class="badge free" id="badge-6c">FREE</span>
+  </div>
+  <div class="sidebar-item" data-checker="6n" onclick="showChecker('6n',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span style="color:#34d399;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;margin-right:2px">6N</span> 6 Number
+    <span class="badge free" id="badge-6n">FREE</span>
+  </div>
+
+  <div class="sidebar-section">Platforms</div>
+  <div class="sidebar-item" onclick="showPage('roblox',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+    Roblox
+    <span class="badge free">FREE</span>
+  </div>
+
+  <div class="sidebar-section">Account</div>
+  <div class="sidebar-item" onclick="showPage('leaderboard',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Leaderboard
+  </div>
+  <div class="sidebar-item" id="adminLink" style="display:none" onclick="window.location.href='admin.html'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    <span style="color:var(--yellow)">Admin Panel</span>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="perf-row">
+      <span class="perf-label">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Performance Mode
+      </span>
+      <label class="toggle-sm"><input type="checkbox" id="perfMode"><span class="toggle-slider-sm"></span></label>
+    </div>
+    <div class="user-row">
+      <div class="user-avatar" id="sidebarAvatar">?</div>
+      <div style="flex:1;min-width:0;">
+        <div class="user-name" id="sidebarName">â€”</div>
+        <div class="user-badge" id="sidebarBadge">FREE</div>
+      </div>
+      <button class="signout-btn" onclick="signOut()" title="Sign out">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="home-hero">
+      <div class="home-icon">ðŸŽ®</div>
+      <div class="home-title">Welcome to <span>1738</span></div>
+      <div class="home-desc">The most powerful Roblox username checker available. Instantly scan thousands of names across multiple categories, get Discord alerts the moment something drops, and track every find on the leaderboard. Built for snipers, by snipers.</div>
+      <div class="home-btns">
+        <a class="home-btn primary" onclick="showChecker('5l', document.querySelector('[data-checker=\'5l\']'))">Start Checking</a>
+        <a class="home-btn discord" href="https://discord.gg/8wXBvWWv" target="_blank">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+          Join Discord
+        </a>
+      </div>
+      <div class="home-stats">
+        <div class="home-stat"><div class="home-stat-val" id="homeTotal">0</div><div class="home-stat-label">Names Found</div></div>
+        <div class="home-stat"><div class="home-stat-val" id="homeUsers">0</div><div class="home-stat-label">Active Users</div></div>
+        <div class="home-stat"><div class="home-stat-val">8</div><div class="home-stat-label">Checker Types</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKER PAGE (shared, updated per type) -->
+  <div class="page" id="page-checker">
+    <div class="page-hd">
+      <h1 id="checkerTitle">Checker</h1>
+      <p id="checkerSub">Auto-generates and checks usernames against the Roblox API</p>
+    </div>
+    <div class="cat-grid" id="catGrid" style="display:none"></div>
+    <div class="control-bar">
+      <div class="ctrl-stat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        6 concurrent
+      </div>
+      <div class="ctrl-stat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        120 names per batch
+      </div>
+      <div class="ctrl-stat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        Roblox API
+      </div>
+      <div class="ctrl-spacer"></div>
+      <button class="start-btn" id="startBtn" onclick="toggleChecking()">
+        <svg id="startIcon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        <span id="startBtnText">Start Checking</span>
+      </button>
+      <div class="stats-row">
+        <div class="stat-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Checked: <span class="stat-val white" id="statChecked">0</span>
+        </div>
+        <div class="stat-item">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--green);"></div>
+          Available: <span class="stat-val green" id="statAvail">0</span>
+        </div>
+        <div class="hit-rate-wrap">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Hit rate: <span class="hit-rate-val" id="statHitRate">0.000%</span>
+        </div>
+      </div>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label" id="progressLabel">Generating...</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="bottom-grid">
+      <div class="feed-card">
+        <div class="feed-header">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;"></div>
+          Live Feed
+        </div>
+        <div class="feed-body" id="feedBody"><div class="feed-empty">Start checking to see results</div></div>
+      </div>
+      <div class="avail-card">
+        <div class="avail-header">Available<span class="avail-count" id="availCount">0 found</span></div>
+        <div class="avail-body" id="availBody"><div class="avail-empty">No names yet</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROBLOX PLATFORM -->
+  <div class="page" id="page-roblox">
+    <div class="page-hd">
+      <h1>Roblox</h1>
+      <p>Manually check any Roblox username for availability and profile info</p>
+    </div>
+    <div class="platform-search">
+      <div class="platform-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Username Lookup
+      </div>
+      <div class="platform-sub">Check if a specific username is available or view their profile</div>
+      <div class="platform-input-row">
+        <input class="platform-input" id="platformInput" type="text" placeholder="Enter a Roblox username..." maxlength="20" autocomplete="off"/>
+        <button class="platform-btn" onclick="platformCheck()">Check</button>
+      </div>
+      <div class="platform-result" id="platformResult">
+        <div class="result-status">
+          <span class="result-username" id="resultUsername"></span>
+          <span class="result-badge" id="resultBadge"></span>
+        </div>
+        <div class="result-detail" id="resultDetail"></div>
+        <div class="result-profile" id="resultProfile" style="display:none">
+          <div class="result-avatar"><img id="resultAvatar" src="" alt=""/></div>
+          <div class="result-info">
+            <p id="resultDisplay"></p>
+            <span id="resultId"></span>
+          </div>
+          <button class="result-open" onclick="window.open('https://www.roblox.com/users/profile?username='+document.getElementById('platformInput').value,'_blank')">View Profile â†’</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="page" id="page-leaderboard">
+    <div class="page-hd">
+      <h1>ðŸ† Leaderboard</h1>
+      <p>Top name finders across all sessions</p>
+    </div>
+    <div class="lb-table" id="lbTable">
+      <div style="padding:40px;text-align:center;color:var(--muted);font-size:13px">Loading...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SUPABASE_URL='https://amdljecisomgzpdymwol.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtZGxqZWNpc29tZ3pwZHltd29sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3MTAyMjksImV4cCI6MjA5NDI4NjIyOX0.qD1_H241R87LEOfVUsy2q1wbh-FzJULgZ9qCZrNFpzY';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const API='https://usersfor6.onrender.com/check';
+
+let running=false,stopReq=false,checked=0,avail=0,selectedType='5l';
+let feedFresh=true,availFresh=true;
+let currentUser=null,currentProfile=null;
+let sessionInterval=null;
+
+// ---- AUTH ----
+const ACCESS_CODE='Newpocket12';
+const ACCESS_KEY='accessCodeAccepted';
+const LOCAL_USER={id:null,email:'code-access@local'};
+const LOCAL_PROFILE={username:'Owner',role:'owner'};
+const WEBHOOKS_KEY='webhooks';
+const TYPE_SETTINGS_KEY='typeSettings';
+
+async function doAuth(){
+  const code=document.getElementById('authCode').value.trim();
+  const btn=document.getElementById('authBtn');
+  const msg=document.getElementById('authMsg');
+  btn.disabled=true;
+  msg.className='auth-msg';
+  msg.textContent='Checking code...';
+  if(code!==ACCESS_CODE){
+    msg.className='auth-msg err';
+    msg.textContent='Invalid access code.';
+    btn.disabled=false;
+    return;
+  }
+  localStorage.setItem(ACCESS_KEY,'true');
+  await loadProfile(LOCAL_USER,LOCAL_PROFILE);
+  btn.disabled=false;
+}
+document.getElementById('authCode').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+
+async function loadProfile(user,profileOverride=null){
+  currentUser=user;
+  const profile=profileOverride||LOCAL_PROFILE;
+  currentProfile=profile;
+  if(profile&&profile.role==='blocked'){
+    const msg=document.getElementById('authMsg');
+    msg.className='auth-msg err';msg.textContent='Your account has been blocked.';
+    document.getElementById('authOverlay').style.display='flex';return;
+  }
+  if(!profile||profile.role==='pending'){
+    document.getElementById('authOverlay').style.display='none';
+    document.getElementById('pendingScreen').style.display='flex';return;
+  }
+  document.getElementById('authOverlay').style.display='none';
+  document.getElementById('pendingScreen').style.display='none';
+  const displayName=profile.username||user.email.split('@')[0];
+  document.getElementById('sidebarAvatar').textContent=displayName[0].toUpperCase();
+  document.getElementById('sidebarName').textContent=displayName;
+  document.getElementById('sidebarBadge').textContent=profile.role==='owner'?'ðŸ‘‘ Owner':profile.role==='admin'?'ðŸ›¡ Admin':'FREE';
+  if(profile.role==='owner'||profile.role==='admin') document.getElementById('adminLink').style.display='flex';
+  await Promise.all([applyTypeSettings(),loadAnnouncement(),loadHomeStats(),startSession()]);
+}
+
+async function signOut(){
+  if(sessionInterval)clearInterval(sessionInterval);
+  if(currentUser?.id)await sb.from('sessions').delete().eq('user_id',currentUser.id);
+  localStorage.removeItem(ACCESS_KEY);
+  location.reload();
+}
+
+if(localStorage.getItem(ACCESS_KEY)==='true')loadProfile(LOCAL_USER,LOCAL_PROFILE);
+
+// ---- SESSION ----
+async function startSession(){
+  if(!currentUser?.id)return;
+  await sb.from('sessions').upsert({user_id:currentUser.id,user_name:currentProfile?.username||currentUser.email,last_seen:new Date().toISOString()},{onConflict:'user_id'});
+  sessionInterval=setInterval(async()=>{
+    await sb.from('sessions').upsert({user_id:currentUser.id,user_name:currentProfile?.username||currentUser.email,last_seen:new Date().toISOString()},{onConflict:'user_id'});
+  },30000);
+  window.addEventListener('beforeunload',()=>sb.from('sessions').delete().eq('user_id',currentUser.id));
+}
+
+// ---- ANNOUNCEMENT ----
+async function loadAnnouncement(){
+  const {data}=await sb.from('announcements').select('*').eq('active',true).order('created_at',{ascending:false}).limit(1);
+  if(data&&data.length>0){
+    const el=document.getElementById('annBadge');
+    el.textContent='ðŸ“¢ '+data[0].message;
+    el.style.display='block';
+  }
+}
+
+// ---- HOME STATS ----
+async function loadHomeStats(){
+  const {count:nameCount}=await sb.from('found_names').select('*',{count:'exact',head:true});
+  const {count:userCount}=await sb.from('profiles').select('*',{count:'exact',head:true}).neq('role','pending');
+  document.getElementById('homeTotal').textContent=nameCount||0;
+  document.getElementById('homeUsers').textContent=userCount||0;
+}
+
+// ---- TYPE SETTINGS ----
+async function applyTypeSettings(){
+  let settings={};
+  try{
+    settings=JSON.parse(localStorage.getItem(TYPE_SETTINGS_KEY)||'{}');
+  }catch{}
+  if(!Object.keys(settings).length){
+    try{
+      const {data}=await sb.from('config').select('value').eq('key','typeSettings').single();
+      if(data&&data.value)settings=data.value;
+    }catch{}
+  }
+  const types=['4l','4c','5l','5c','5n','6l','6c','6n'];
+  types.forEach(t=>{
+    const s=settings[t];
+    const item=document.querySelector(`.sidebar-item[data-checker="${t}"]`);
+    const badge=document.getElementById('badge-'+t);
+    if(!item)return;
+    if(s&&!s.visible){item.style.display='none';}
+    else{item.style.display='flex';}
+    if(s&&!s.enabled){item.style.opacity='.4';item.style.pointerEvents='none';}
+    else{item.style.opacity='';item.style.pointerEvents='';}
+  });
+}
+
+// ---- PAGES ----
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  if(name==='leaderboard')loadLeaderboard();
+}
+
+function showChecker(type,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('page-checker').classList.add('active');
+  if(el)el.classList.add('active');
+  if(running)return;
+  selectedType=type;
+  const labels={'4l':'4 Letter','4c':'4 Char','5l':'5 Letter','5c':'5 Char','5n':'5 Number','6l':'6 Letter','6c':'6 Char','6n':'6 Number'};
+  document.getElementById('checkerTitle').textContent=type.toUpperCase()+' Checker';
+  document.getElementById('checkerSub').textContent=`Checking ${labels[type]} usernames against the Roblox API`;
+  resetFeed();resetAvail();checked=0;avail=0;updateStats();
+  document.getElementById('progressWrap').classList.remove('active');
+}
+
+function showConstruction(){
+  document.getElementById('constructionOverlay').style.display='flex';
+}
+function closeConstruction(){
+  document.getElementById('constructionOverlay').style.display='none';
+}
+
+// ---- LEADERBOARD ----
+async function loadLeaderboard(){
+  const {data}=await sb.from('found_names').select('found_by_name');
+  const el=document.getElementById('lbTable');
+  if(!data||!data.length){el.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted);font-size:13px">No data yet</div>';return;}
+  const counts={};
+  data.forEach(n=>{const k=n.found_by_name||'Anonymous';counts[k]=(counts[k]||0)+1;});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  const rc=['gold','silver','bronze'];
+  el.innerHTML=sorted.map(([name,count],i)=>`
+    <div class="lb-row">
+      <div class="lb-rank ${rc[i]||''}">${i+1}</div>
+      <div class="lb-av">${name[0].toUpperCase()}</div>
+      <div class="lb-name">${name}</div>
+      <div class="lb-count">${count} found</div>
+    </div>`).join('');
+}
+
+// ---- PLATFORM CHECK ----
+document.getElementById('platformInput').addEventListener('keydown',e=>{if(e.key==='Enter')platformCheck();});
+async function platformCheck(){
+  const username=document.getElementById('platformInput').value.trim();
+  if(!username)return;
+  const btn=document.querySelector('.platform-btn');
+  btn.textContent='Checking...';btn.disabled=true;
+  const resultEl=document.getElementById('platformResult');
+  resultEl.className='platform-result';
+  try{
+    const res=await fetch(`${API}?username=${encodeURIComponent(username)}`);
+    const data=await res.json();
+    document.getElementById('resultUsername').textContent=username;
+    const badge=document.getElementById('resultBadge');
+    const detail=document.getElementById('resultDetail');
+    const profile=document.getElementById('resultProfile');
+    if(data.available){
+      badge.className='result-badge available';badge.textContent='Available';
+      detail.textContent='This username is free to register on Roblox!';
+      profile.style.display='none';
+    } else if(data.availCode===2){
+      badge.className='result-badge moderated';badge.textContent='Moderated';
+      detail.textContent='This username is blocked by Roblox moderation.';
+      profile.style.display='none';
+    } else {
+      badge.className='result-badge taken';badge.textContent='Taken';
+      detail.textContent=data.message||'This username is already registered.';
+      if(data.user){
+        profile.style.display='flex';
+        document.getElementById('resultDisplay').textContent=data.user.displayName||username;
+        document.getElementById('resultId').textContent='ID: '+data.user.id;
+        if(data.user.avatarUrl)document.getElementById('resultAvatar').src=data.user.avatarUrl;
+      } else profile.style.display='none';
+    }
+    resultEl.className='platform-result show';
+  } catch{
+    document.getElementById('resultUsername').textContent=username;
+    document.getElementById('resultBadge').className='result-badge taken';
+    document.getElementById('resultBadge').textContent='Error';
+    document.getElementById('resultDetail').textContent='Could not connect to server.';
+    document.getElementById('resultProfile').style.display='none';
+    resultEl.className='platform-result show';
+  }
+  btn.textContent='Check';btn.disabled=false;
+}
+
+// ---- CHECKER ----
+const L='abcdefghijklmnopqrstuvwxyz',N='0123456789',C=L+N;
+function rand(s,n){let r='';for(let i=0;i<n;i++)r+=s[Math.floor(Math.random()*s.length)];return r;}
+function generateNames(type,count=120){
+  const names=new Set();
+  for(let i=0;i<count*15&&names.size<count;i++){
+    let name='';
+    if(type==='4l')name=rand(L,4);
+    else if(type==='4c'){name=rand(C,4);if(!/[a-z]/.test(name)||!/[0-9]/.test(name))continue;}
+    else if(type==='5l')name=rand(L,5);
+    else if(type==='5c'){name=rand(C,5);if(!/[a-z]/.test(name)||!/[0-9]/.test(name))continue;}
+    else if(type==='5n')name=rand(N,5);
+    else if(type==='6l')name=rand(L,6);
+    else if(type==='6c'){name=rand(C,6);if(!/[a-z]/.test(name)||!/[0-9]/.test(name))continue;}
+    else if(type==='6n')name=rand(N,6);
+    names.add(name);
+  }
+  return [...names];
+}
+
+async function toggleChecking(){
+  if(running){stopReq=true;document.getElementById('startBtn').disabled=true;document.getElementById('startBtnText').textContent='Stopping...';return;}
+  startChecking();
+}
+
+async function notifyDiscord(username,type){
+  try{
+    let saved={};
+    try{saved=JSON.parse(localStorage.getItem(WEBHOOKS_KEY)||'{}');}catch{}
+    if(!Object.keys(saved).length){
+      const {data}=await sb.from('config').select('value').eq('key','webhooks').single();
+      saved=data?.value||{};
+    }
+    const url=saved[type]||saved['all'];
+    if(!url)return;
+    const form=new FormData();
+    form.append('payload_json',JSON.stringify({embeds:[{title:'Available Username Found!',description:'`'+username+'`',color:0x22c55e,fields:[{name:'Type',value:type.toUpperCase(),inline:true},{name:'Found By',value:currentProfile?.username||'Anonymous',inline:true}],timestamp:new Date().toISOString()}]}));
+    await fetch(url,{method:'POST',mode:'no-cors',body:form});
+  }catch{}
+}
+async function startChecking(){
+  running=true;stopReq=false;checked=0;avail=0;
+  updateStats();resetFeed();resetAvail();
+  const btn=document.getElementById('startBtn');
+  btn.style.background='#ef4444';
+  document.getElementById('startBtnText').textContent='Stop Checking';
+  document.getElementById('startIcon').innerHTML='<rect x="5" y="5" width="14" height="14"/>';
+  await sb.from('activity_log').insert({user_id:currentUser?.id,user_name:currentProfile?.username||currentUser?.email,action:'started'});
+  const names=generateNames(selectedType,120);
+  document.getElementById('progressWrap').classList.add('active');
+  let idx=0;
+  async function worker(){
+    while(idx<names.length&&!stopReq){
+      const name=names[idx++];
+      document.getElementById('progressFill').style.width=Math.round(idx/names.length*100)+'%';
+      document.getElementById('progressLabel').textContent=`Checking ${name} (${idx}/${names.length})`;
+      try{
+        const res=await fetch(`${API}?username=${encodeURIComponent(name)}`);
+        const data=await res.json();
+        checked++;
+        if(data.available){
+          avail++;addFeed(name,'available');addAvail(name);
+          await sb.from('found_names').insert({username:name,type:selectedType,found_by:currentUser?.id,found_by_name:currentProfile?.username||'Anonymous'});
+          await notifyDiscord(name,selectedType);
+        } else if(data.error)addFeed(name,'error');
+        else addFeed(name,'taken');
+      }catch{addFeed(name,'error');checked++;}
+      updateStats();
+    }
+  }
+  await Promise.all(Array.from({length:6},worker));
+  document.getElementById('progressWrap').classList.remove('active');
+  running=false;stopReq=false;
+  btn.disabled=false;btn.style.background='var(--purple)';
+  document.getElementById('startBtnText').textContent='Start Checking';
+  document.getElementById('startIcon').innerHTML='<polygon points="5,3 19,12 5,21"/>';
+  document.getElementById('progressLabel').textContent=`Done â€” ${checked} checked, ${avail} available`;
+  await sb.from('activity_log').insert({user_id:currentUser?.id,user_name:currentProfile?.username||currentUser?.email,action:'stopped'});
+}
+
+function updateStats(){
+  document.getElementById('statChecked').textContent=checked;
+  document.getElementById('statAvail').textContent=avail;
+  document.getElementById('statHitRate').textContent=(checked>0?((avail/checked)*100).toFixed(3):'0.000')+'%';
+}
+function resetFeed(){document.getElementById('feedBody').innerHTML='<div class="feed-empty">Start checking to see results</div>';feedFresh=true;}
+function resetAvail(){document.getElementById('availBody').innerHTML='<div class="avail-empty">No names yet</div>';availFresh=true;document.getElementById('availCount').textContent='0 found';}
+function addFeed(name,status){
+  const b=document.getElementById('feedBody');
+  if(feedFresh){b.innerHTML='';feedFresh=false;}
+  const d=document.createElement('div');d.className=`feed-item ${status}`;
+  const dc=status==='available'?'green':status==='error'?'red':'gray';
+  const st=status==='available'?'AVAILABLE':status==='error'?'ERROR':'taken';
+  d.innerHTML=`<div class="feed-dot ${dc}"></div><span class="feed-name">${name}</span><span class="feed-status ${dc}">${st}</span>`;
+  b.prepend(d);while(b.children.length>200)b.removeChild(b.lastChild);
+}
+function addAvail(name){
+  const b=document.getElementById('availBody');
+  if(availFresh){b.innerHTML='';availFresh=false;}
+  const d=document.createElement('div');d.className='avail-item';
+  d.innerHTML=`<span class="avail-name">${name}</span><button class="copy-btn" onclick="navigator.clipboard.writeText('${name}')">Copy</button>`;
+  b.prepend(d);document.getElementById('availCount').textContent=b.children.length+' found';
+}
+</script>
+</body>
+</html>
